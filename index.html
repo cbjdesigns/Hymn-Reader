@@ -27,7 +27,7 @@ h1 small{font:600 15px/1 "Source Sans 3",system-ui,sans-serif;color:var(--ink);w
 .get{display:flex;gap:10px;flex:1 1 300px;justify-content:flex-end}.get .btn{flex:1 1 0;max-width:220px;position:relative;white-space:nowrap;padding-inline:8px}.get .main{background:var(--gold);color:#3a0a12;border-color:var(--gold)}
 .get input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
 </style>
-<header><h1>Hymn Reader <small id="ver" role="button" tabindex="0">Version 11</small></h1><button id="gear" aria-expanded="false" aria-label="Settings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.08 5.06L10.31 2.14L13.69 2.14L13.92 5.06L15.55 5.74L17.77 3.83L20.17 6.23L18.26 8.45L18.94 10.08L21.86 10.31L21.86 13.69L18.94 13.92L18.26 15.55L20.17 17.77L17.77 20.17L15.55 18.26L13.92 18.94L13.69 21.86L10.31 21.86L10.08 18.94L8.45 18.26L6.23 20.17L3.83 17.77L5.74 15.55L5.06 13.92L2.14 13.69L2.14 10.31L5.06 10.08L5.74 8.45L3.83 6.23L6.23 3.83L8.45 5.74Z"/></svg></button></header>
+<header><h1>Hymn Reader <small id="ver" role="button" tabindex="0">Version 12</small></h1><button id="gear" aria-expanded="false" aria-label="Settings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.08 5.06L10.31 2.14L13.69 2.14L13.92 5.06L15.55 5.74L17.77 3.83L20.17 6.23L18.26 8.45L18.94 10.08L21.86 10.31L21.86 13.69L18.94 13.92L18.26 15.55L20.17 17.77L17.77 20.17L15.55 18.26L13.92 18.94L13.69 21.86L10.31 21.86L10.08 18.94L8.45 18.26L6.23 20.17L3.83 17.77L5.74 15.55L5.06 13.92L2.14 13.69L2.14 10.31L5.06 10.08L5.74 8.45L3.83 6.23L6.23 3.83L8.45 5.74Z"/></svg></button></header>
 <style>
 main{overflow:auto;-webkit-overflow-scrolling:touch;position:relative}
 .info{padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
@@ -331,7 +331,7 @@ function read(g,w,h,T,prog=()=>{},big=false){
   // a printed time signature marks the start of a hymn, so a page can hold more than one
   const sys=pair(real),secs=[];sys.forEach((y,i)=>{const f=y.filter(startsHymn).length;if(!i||(f&&f>=y.length))secs.push({st:[],starts:f>=y.length});secs[secs.length-1].st.push(...y)});
   const out={sp,upright:real.filter(s=>s.clef).length/real.length,staves:real,notes:[],measures:[],sections:[],total:0};
-  for(const c of secs){const a=assemble(c.st),r=assemble(c.st,{bar:a.bar});join(out,{...r,sections:[{t0:0,t1:r.total,m0:0,m1:r.measures.length,key:r.key,time:r.time,bar:r.bar,starts:c.starts}]})}
+  for(const c of secs){const a=assemble(c.st),r=assemble(c.st,{bar:a.bar});ties(r.notes);join(out,{...r,sections:[{t0:0,t1:r.total,m0:0,m1:r.measures.length,key:r.key,time:r.time,bar:r.bar,starts:c.starts}]})}
   if(T.words){const S0=[...new Set(out.measures.map(m=>m.sys))];sys.forEach((y,i)=>{const ms=out.measures.filter(m=>m.sys===S0[i]);if(!ms.length)return;for(const q of y[0].wd){if(q.k>3)continue;const x=y[0].map(q.x,q.y)[0],at=m=>Math.abs(x-m.box[q.k===3?0:1][0]);const m=ms.reduce((a,b)=>at(b)<at(a)?b:a);(m.mk=m.mk||[]).push({k:q.k,p:+q.p.toFixed(3)})}})}
   return out}
 // words above the staff that say where to go back: 0 Fine, 1 D.C., 2 D.S., 3 the sign
@@ -357,6 +357,25 @@ function startsHymn(s){if(!s.heads.length)return false;const f=Math.min(...s.hea
   for(let x=Math.round(a);x+12<=b;x++){let r=0,t=0,up=0,lo=0;for(let y=CY-22;y<=CY+22;y++){if(ln.some(l=>Math.abs(l-y)<3))continue;t++;let c=0;for(let i=x;i<x+14&&i<b;i++)if(Z[y*n+i]>.45)c++;if(c>=2){r++;if(y<CY)up++;else lo++}}
     if(r/t>.8&&up>9&&lo>9){let bar=0;for(let i=x;i<x+14;i++){let c=0;for(let y=CY-23;y<=CY+23;y++)if(Z[y*n+i]>.45)c++;bar=Math.max(bar,c)}if(bar<43)return true}}return false}
 
+// a tie: a thin curve from one note to the next of the same pitch, bending away from both
+function arc(s,p,q){const Z=s.Z,n=s.n,G=q.x-p.x,y0=(p.y+q.y)/2;if(G<14)return 0;
+  // take the staff lines away: along each row, whatever is there most of the way across is line
+  const x0=Math.max(0,Math.round(p.x)-50),x1=Math.min(n-1,Math.round(q.x)+50),ya=Math.max(1,Math.round(y0)-32),yb=Math.min(H-2,Math.round(y0)+32),W=x1-x0+1,A=new Float32Array(W*(yb-ya+1)),lin=[];
+  for(let y=ya;y<=yb;y++){const r=Z.slice(y*n+x0,y*n+x1+1),m=r.slice().sort()[W*.4|0];lin[y-ya]=m>.22;for(let x=0;x<W;x++)A[(y-ya)*W+x]=Math.max(0,r[x]-m)}
+  const at=(x,y)=>x<x0||x>x1||y<ya||y>yb?0:A[(y-ya)*W+x-x0],line=y=>{y=Math.round(y)-ya;return y<0||y>=lin.length?false:lin[y]};let best=0;
+  for(const dir of[-1,1])for(let l=2;l<=20;l+=2)for(let r=2;r<=20;r+=2){const xa=p.x+l,xb=q.x-r,L=xb-xa;if(L<Math.max(9,G*.42))continue;
+    for(let e=-2;e<=14;e++)for(let b=2.5;b<=Math.min(11,2+L*.3);b+=1.5){let ok=0,tot=0,clear=0,run=0,worst=0,bad=0;const N=Math.max(8,Math.round(L)),Y=u=>y0+dir*(e+b*4*u*(1-u));
+      for(let i=0;i<=N;i++){const u=i/N,x=Math.round(xa+L*u),y=Math.round(Y(u));if(line(y))continue;tot++;const v=Math.max(at(x,y),at(x,y-1),at(x,y+1));if(v>.28){ok++;run=0}else{worst=Math.max(worst,++run);if(worst>1){tot=0;break}}
+        if([-6,-5,5,6].every(t=>line(y+t)||at(x,y+t)<.22))clear++;else if(++bad>N*.16){tot=0;break}}
+      if(tot<6||tot<N*.5||worst>1)continue;const sc=ok/tot;if(sc<.92||clear/tot<.85)continue;
+      // both ends must be free, not running on into a flag, a stem or a beam
+      const free=[[-4,Math.round(xa-4)],[4,Math.round(xb+4)]].every(([d,x])=>{const u=(x-xa)/L,y=Math.round(Y(u)),hd=d<0?p:q;if(Math.abs(x-hd.x)<9&&Math.abs(y-hd.y)<8)return true;return Math.max(at(x,y),at(x,y-1),at(x,y+1))<.3});
+      if(free)best=Math.max(best,sc+clear/tot/10+L/G/10)}}
+  return best}
+function ties(notes,systemOf){for(let v=0;v<4;v++){const a=notes.filter(n=>n.v===v&&n._).sort((x,y)=>x.t-y.t);for(let i=1;i<a.length;i++){const p=a[i-1],q=a[i];if(p.midi===q.midi&&p._.s===q._.s&&Math.abs(p._.q.y-q._.q.y)<4&&Math.abs(p.t+p.d-q.t)<.02&&arc(p._.s,p._.q,q._.q))q.tie=1}}// when two or more voices are tied here, a voice that moves with them on the same pitch is tied too
+  const key=n=>n.t.toFixed(2)+'/'+n.d.toFixed(2),c={};for(const n of notes)if(n.tie)c[key(n)]=(c[key(n)]||0)+1;
+  for(let v=0;v<4;v++){const a=notes.filter(n=>n.v===v).sort((x,y)=>x.t-y.t);for(let i=1;i<a.length;i++){const p=a[i-1],q=a[i];if(!q.tie&&c[key(q)]>1&&p.midi===q.midi&&Math.abs(p.t+p.d-q.t)<.02&&notes.some(n=>n.tie&&n.t===q.t&&notes.some(m=>m.v===n.v&&Math.abs(m.t-p.t)<.02&&Math.abs(m.d-p.d)<.02)))q.tie=1}}
+  for(const n of notes)delete n._}
 function assemble(st,opt={}){
   // systems
   const sys=pair(st);
@@ -446,7 +465,7 @@ function assemble(st,opt={}){
       for(const z of evs)if(!z.e.rest&&z.e.q.acc!=null)z.a=z.e.q.acc;
       const out=[];for(const z of evs){if(z.e.rest)continue;const s=sy[z.e.s],di=(s.C==='G'?34:22)+z.e.st,l=LT[((di%7)+7)%7],o=Math.floor(di/7);if(z.a!=null)alt[z.e.s][di]=z.a;
         const al=alt[z.e.s][di]??KA[l]??0;const p=s.map(z.e.q.x,z.e.q.y);const nxt=evs.find(y=>y.v===z.v&&y.t>z.t+1e-6);
-        out.push({v:z.v,t:T0+z.t,d:Math.max(.2,nxt?Math.min(z.d,nxt.t-z.t):z.d),midi:12*(o+1)+[0,2,4,5,7,9,11][LT.indexOf(l)]+al,name:l+(al>0?'♯':al<0?'♭':'')+o,x:p[0],y:p[1],m:mi})}
+        out.push({v:z.v,t:T0+z.t,d:Math.max(.2,nxt?Math.min(z.d,nxt.t-z.t):z.d),midi:12*(o+1)+[0,2,4,5,7,9,11][LT.indexOf(l)]+al,name:l+(al>0?'♯':al<0?'♭':'')+o,x:p[0],y:p[1],m:mi,_:{s:sy[z.e.s],q:z.e.q}})}
       const p1=sy[0].map(a[2],CY-30),p2=sy[0].map(b[0],CY-30),p3=sy[ns-1].map(b[ns>1?1:0],CY+30),p4=sy[ns-1].map(ns>1?a[3]:a[2],CY+30);
       notes.push(...out);{const A1=dbl(sy[0],b[0]),B1=sy.length>1?dbl(sy[1],b[1]):A1;var two=A1===null?B1>5:B1===null?A1>5:A1+B1>8&&Math.min(A1,B1)>2}
       const br=[...new Set((sy[0].cs||[]).filter(c=>c.x>a[2]&&c.x<b[0]+6).map(c=>{const nx=evs.filter(z=>z.e.x>c.x-a[2]);return nx.length?Math.min(...nx.map(z=>z.t)):ln}))].filter(t=>t>0);
@@ -463,7 +482,7 @@ function assemble(st,opt={}){
 // a checked hymn keeps only its notes: per measure, [voice, start, length, letter-step, midi]
 const stepOf=n=>{const l=LT.indexOf(n.name[0]);return l+7*parseInt(n.name.slice(-1))};
 const cut=(song,s)=>{const M=[];for(let i=s.m0;i<s.m1;i++)M.push({...song.measures[i],n:[]});for(const n of song.notes)if(n.m>=s.m0&&n.m<s.m1)M[n.m-s.m0].n.push(n);return M};
-function toLib(song,s,name){return{name,key:s.key,time:s.time,bar:s.bar,m:cut(song,s).map(m=>({len:m.len,b:m.dbl?1:0,...(m.mk?{k:m.mk}:{}),...(m.cs?{c:m.cs}:{}),...(m.fm?{f:m.fm}:{}),n:m.n.map(n=>[n.v,+(n.t-m.t).toFixed(3),+n.d.toFixed(3),stepOf(n),n.midi])}))}}
+function toLib(song,s,name){return{name,key:s.key,time:s.time,bar:s.bar,m:cut(song,s).map(m=>({len:m.len,b:m.dbl?1:0,...(m.mk?{k:m.mk}:{}),...(m.cs?{c:m.cs}:{}),...(m.fm?{f:m.fm}:{}),n:m.n.map(n=>[n.v,+(n.t-m.t).toFixed(3),+n.d.toFixed(3),stepOf(n),n.midi,...(n.tie?[1]:[])])}))}}
 function like(A,B){ // how alike are two measures, 0 to 1
   if(!A.length||!B.length)return 0;const c={},d={};for(const n of B){const k=n[0]+':'+n[3];c[k]=(c[k]||0)+1;d[k+':'+Math.round(n[1]*4)]=1}let p=0,t=0;for(const n of A){const k=n[0]+':'+n[3];if(c[k]>0){c[k]--;p++}if(d[k+':'+Math.round(n[1]*4)])t++}return(1.3*p+.7*t)/(A.length+B.length)}
 function align(S,L){const n=S.length,m=L.length,V=[],B=[],gap=-.12;for(let i=0;i<=n;i++){V.push(new Float32Array(m+1));B.push(new Int8Array(m+1))}
@@ -476,10 +495,10 @@ function match(song,s,lib){const M=cut(song,s),S=M.map(m=>m.n.map(n=>[n.v,n.t-m.
 function useLib(song,s,mt){const out={notes:[],measures:[],total:0,sections:[]},{M,pr,h}=mt;let last=pr.find(i=>i>=0)??0;
   const mid=(b,f,g)=>{const x=(p,q)=>[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f],t=x(b[0],b[1]),u=x(b[3],b[2]);return[t[0]+(u[0]-t[0])*g,t[1]+(u[1]-t[1])*g]};
   h.m.forEach((L,j)=>{const i=pr[j]>=0?pr[j]:last;last=i;const src=M[i],mi=out.measures.length,know=[],free=pr[j]>=0?[...src.n]:[];
-    const N=L.n.map(([v,t,d,st,midi])=>{let k=-1,bd=9;free.forEach((n,q)=>{if(n.v===v&&stepOf(n)===st){const e=Math.abs(n.t-src.t-t);if(e<bd){bd=e;k=q}}});let p=null;if(k>=0){p=free.splice(k,1)[0];know.push([t,p.x])}return{v,t,d,st,midi,p}});
+    const N=L.n.map(([v,t,d,st,midi,tie])=>{let k=-1,bd=9;free.forEach((n,q)=>{if(n.v===v&&stepOf(n)===st){const e=Math.abs(n.t-src.t-t);if(e<bd){bd=e;k=q}}});let p=null;if(k>=0){p=free.splice(k,1)[0];know.push([t,p.x])}return{v,t,d,st,midi,p,tie}});
     know.sort((a,b)=>a[0]-b[0]);const X=t=>{let a=null,b=null;for(const k of know){if(k[0]<=t)a=k;if(k[0]>=t&&!b)b=k}if(a&&b)return a[0]===b[0]?a[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);return mid(src.box,.06+.9*t/L.len,.5)[0]};
     for(const n of N){const l=LT[n.st%7],o=Math.floor(n.st/7),al=n.midi-(12*(o+1)+[0,2,4,5,7,9,11][n.st%7]);const y=n.p?n.p.y:(()=>{const G=n.v<2,edge=mid(src.box,.5,G?0:1)[1],ref=G?34:22,sp=song.sp;return edge+(G?2:-2)*sp*1.0+(G?.5:-.5)*sp-(n.st-ref)*sp/2})();
-      out.notes.push({v:n.v,t:out.total+n.t,d:n.d,midi:n.midi,name:l+(al>0?'♯':al<0?'♭':'')+o,x:n.p?n.p.x:X(n.t),y,m:mi})}
+      out.notes.push({v:n.v,t:out.total+n.t,d:n.d,midi:n.midi,name:l+(al>0?'♯':al<0?'♭':'')+o,x:n.p?n.p.x:X(n.t),y,m:mi,...(n.tie||(n.p&&n.p.tie)?{tie:1}:{})})}
     out.measures.push({t:out.total,len:L.len,dbl:!!L.b,...(L.k||src.mk?{mk:L.k||src.mk}:{}),...(L.c||src.cs?{cs:L.c||src.cs}:{}),...(L.f||src.fm?{fm:L.f||src.fm}:{}),ok:true,agree:true,box:src.box,sys:src.sys});out.total+=L.len});
   out.sections=[{...s,t0:0,t1:out.total,m0:0,m1:out.measures.length,key:h.key,time:h.time,bar:h.bar,from:h.name}];return out}
 // swap any recognised hymns in a scan for their checked copies
@@ -536,6 +555,7 @@ function order(){const o=[],e=S.m1-1,dc=back(),go=(a,b,pass)=>{for(let i=a;i<=b;
   ends.forEach((c,k)=>{const end=k===ends.length-1,l=o[o.length-1],p=l?l.p+l.len+l.gap:S.t0,g=!end||c[2]||(!last&&((set.pa&&m.dbl)||(set.pb&&(i===b||song.measures[i+1].sys!==m.sys))));o.push({i,pass,t:m.t+z,len:c[0]-z,p,hold:!!(c[1]&&g),gap:g&&!(last&&end&&!c[1])?set.pl*beatQ():0});z=c[0]})}};go(S.m0,e,0);if(dc)go(S.m0+dc.a,Math.min(e,S.m0+dc.b),1);return o}
 function start(q,pass=0,quiet=0,again=0){yieldBg();const q_=q;stop();if(!song||!song.notes.length)return;audio();if(q<S.t0-1e-6||q>=S.t1-1e-6)q=S.t0;const o=order(),at=p=>{let k=o[0];for(const s of o){if(p<s.p-1e-6)break;k=s}return k},g=p=>{const s=at(p);return p>=s.p+s.len-1e-6?s.t+s.len-1e-4:s.t+Math.max(0,p-s.p)};
   const ns=[];for(const s of o)for(const n of song.notes)if(n.m===s.i&&n.t<S.t1-1e-6&&n.t>s.t-1e-6&&n.t<s.t+s.len-1e-6){const c={...n,t:s.p+n.t-s.t};for(let k=o.indexOf(s),x=n.t+n.d;k<o.length&&o[k].i===s.i&&o[k].pass===s.pass;k++){const q=o[k],en=q.t+q.len;if(x>en-.02&&q.gap&&(q.hold||x>en+.02))c.d+=q.gap;if(x<=en+.02)break}ns.push(c)}ns.sort((a,b)=>a.t-b.t);const z=o[o.length-1],E=z.p+z.len+(z.hold?z.gap:0);const c=o.find(s=>s.pass===pass&&q>=s.t-1e-6&&q<s.t+s.len-1e-6)||o.find(s=>q>=s.t-1e-6&&q<s.t+s.len-1e-6)||o[0];q=c.p+Math.max(0,q-c.t);
+  {const on=[];for(let i=0;i<ns.length;i++){const n=ns[i],l=on[n.v];if(n.tie&&l&&l.midi===n.midi&&!(l.t<q-1e-6&&n.t>=q-1e-6)&&n.t-l.t-l.d<set.pl*beatQ()+.05&&n.t>=l.t+l.d-.05){l.d=n.t+n.d-l.t;n.gone=1}else on[n.v]=n}for(let i=ns.length-1;i>=0;i--)if(ns[i].gone)ns.splice(i,1)}
   if(set.ring){const nx=[];for(let i=ns.length-1;i>=0;i--){const n=ns[i],l=nx[n.v]||(nx[n.v]=[E,E]);if(n.t<l[0]-1e-6){l[1]=l[0];l[0]=n.t}n.ring=Math.min(Math.max(2,2*beatQ())+set.pl*beatQ(),Math.max(0,l[1]-n.t-n.d))}}
   P={g,at,end:E,q0:q,t0:ac.currentTime+.12,r:qps(),i:0,ns,box:-1};
   watch(q_,pass,quiet,again);
@@ -648,7 +668,7 @@ let tw=0;$('turn').onclick=()=>{stop();if(!tw)remember();clearTimeout(tw);paint(
 /* ---------- saved hymns (this device only) ---------- */
 let cur=null;const DB=()=>new Promise((y,n)=>{const r=indexedDB.open('hymnreader',1);r.onupgradeneeded=()=>r.result.createObjectStore('h',{keyPath:'id'});r.onsuccess=()=>y(r.result);r.onerror=n});
 const tx=async(m,f)=>{const d=await DB();return new Promise((y,n)=>{const r=f(d.transaction('h',m).objectStore('h'));r.onsuccess=()=>y(r.result);r.onerror=n})};
-const READER=9;
+const READER=10;
 async function save(){if(sampleOn||!song)return;try{if(!cur)cur={v:READER,id:Date.now(),pic:$('cv').toDataURL('image/jpeg',.8)};cur.name=$('name').value.trim()||'Hymn';cur.song=song;cur.pic=cur.turned?$('cv').toDataURL('image/jpeg',.8):cur.pic;await tx('readwrite',s=>s.put(cur));list()}catch{}}
 async function list(){let a=[];try{a=await tx('readonly',s=>s.getAll())}catch{}a.sort((x,y)=>y.id-x.id);$('none').hidden=true;$('mine').hidden=!a.length;const l=$('list');l.replaceChildren(...a.map(h=>{const li=document.createElement('li'),b=document.createElement('button'),d=document.createElement('button');const im=new Image();im.src=h.pic;im.alt='';b.append(im);if(!/^Hymn, /.test(h.name))b.append(h.name);else b.setAttribute('aria-label',h.name);b.onclick=()=>open(h);d.textContent='Delete';if(old(h)){const u=document.createElement('span');u.className='up';u.dataset.id=h.id;u.textContent='Waiting to update';b.append(u)}let sure=0;d.onclick=async()=>{if(!sure){sure=1;d.textContent='Tap again to delete';return}await tx('readwrite',s=>s.delete(h.id));if(cur?.id===h.id)cur=null;list()};li.append(b,d);return li}))}
 async function open(h){stop();panel();pdf=null;$('pages').hidden=true;from=0;const im=new Image();im.src=h.pic;await im.decode();sampleOn=false;cur=h;paint(im);song=h.song;$('name').value=h.name;show();$('main').scrollTo({top:0})}
