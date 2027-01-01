@@ -27,7 +27,7 @@ h1 small{font:600 15px/1 "Source Sans 3",system-ui,sans-serif;color:var(--ink);w
 .get{display:flex;gap:10px;flex:1 1 300px;justify-content:flex-end}.get .btn{flex:1 1 0;max-width:220px;position:relative;white-space:nowrap;padding-inline:8px}.get .main{background:var(--gold);color:#3a0a12;border-color:var(--gold)}
 .get input{position:absolute;top:0;right:0;bottom:0;left:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
 </style>
-<header><h1>Hymn Reader <small id="ver" role="button" tabindex="0">Version 13</small></h1><button id="gear" aria-expanded="false" aria-label="Settings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.08 5.06L10.31 2.14L13.69 2.14L13.92 5.06L15.55 5.74L17.77 3.83L20.17 6.23L18.26 8.45L18.94 10.08L21.86 10.31L21.86 13.69L18.94 13.92L18.26 15.55L20.17 17.77L17.77 20.17L15.55 18.26L13.92 18.94L13.69 21.86L10.31 21.86L10.08 18.94L8.45 18.26L6.23 20.17L3.83 17.77L5.74 15.55L5.06 13.92L2.14 13.69L2.14 10.31L5.06 10.08L5.74 8.45L3.83 6.23L6.23 3.83L8.45 5.74Z"/></svg></button></header>
+<header><h1>Hymn Reader <small id="ver" role="button" tabindex="0">Version 14</small></h1><button id="gear" aria-expanded="false" aria-label="Settings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10.08 5.06L10.31 2.14L13.69 2.14L13.92 5.06L15.55 5.74L17.77 3.83L20.17 6.23L18.26 8.45L18.94 10.08L21.86 10.31L21.86 13.69L18.94 13.92L18.26 15.55L20.17 17.77L17.77 20.17L15.55 18.26L13.92 18.94L13.69 21.86L10.31 21.86L10.08 18.94L8.45 18.26L6.23 20.17L3.83 17.77L5.74 15.55L5.06 13.92L2.14 13.69L2.14 10.31L5.06 10.08L5.74 8.45L3.83 6.23L6.23 3.83L8.45 5.74Z"/></svg></button></header>
 <style>
 main{overflow:auto;-webkit-overflow-scrolling:touch;position:relative}
 .info{padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
@@ -270,7 +270,8 @@ function measure(Z,n,ob,wd=[]){
     for(const[k,dir]of[['up',-1],['dn',1]]){let b=null,z=null;for(let d=4;d<=wd;d++){const X=q.x-dir*d,r=run(X,q.y+dir*3,dir);if(r.len<21)continue;const xx=Math.round(X);
         const like=Math.max(cov[xx-1]||0,cov[xx]||0,cov[xx+1]||0)>.93&&run(X,q.y-dir*9,-dir).len>12; // carries on past the head and spans the staff
         if(like){if(!z||r.len>z.len)z=r}else if(!b||r.len>b.len)b=r}q[k]=b;alt[k]=z}
-    if(!q.up&&!q.dn){q.up=alt.up;q.dn=alt.dn}}
+    if(!q.up&&!q.dn){q.up=alt.up;q.dn=alt.dn}
+    if(!q.up&&!q.dn&&q.p>.6)for(const[k,dir]of[['up',-1],['dn',1]])for(let d=4;d<=wd;d++){const r=run(q.x-dir*d,q.y+dir*3,dir);if(r.len>12&&dir*(r.tip-CY)>32&&run(r.x,q.y-dir*9,-dir).len>12&&heads.some(z=>z!==q&&z.k!==2&&z.p>.6&&Math.abs(z.x-q.x)<6&&dir*(q.y-z.y)>30)&&(!q[k]||r.len>q[k].len))q[k]=r}}
   for(const[k,dir]of[['up',-1],['dn',1]])for(const q of heads)if(q[k])for(const z of heads)if(z!==q&&z[k]&&Math.abs(z[k].x-q[k].x)<5&&dir*(z.y-q.y)>3&&dir*(q[k].tip+dir*6-z.y)>0&&dir*(z[k].tip-q[k].tip)>0)q[k]={...z[k],len:Math.abs(z[k].tip-q.y)};
   for(const q of heads){if(q.k===2)continue;
     for(const[k,dir]of[['up',-1],['dn',1]]){const s=q[k];if(!s)continue;
@@ -289,9 +290,10 @@ function measure(Z,n,ob,wd=[]){
     for(let d=-4;d<=4;d++){let c=0,n=0;for(let x=Math.round(q.x)-9;x<=q.x+9;x++){n++;if(Math.max(at(x,y0+d),at(x,y0+d+1))>.4)c++}best=Math.max(best,c/n)}return best>.78};
   heads=heads.filter(q=>(q.k!==2&&q.p>.75)||ledger(q));
   const thin=q=>{const sg=q.y<CY?-1:1,y0=CY+sg*36;for(const W of[10,14])for(let d=-3;d<4;d++){let ok=0;for(const e of[-W,W]){const X=Math.round(q.x+e);if(Math.max(at(X,y0+d),at(X-Math.sign(e),y0+d))>.4&&at(X,y0+d-sg*5)<.3&&(e>0&&W>10||at(X,y0+d+sg*5)<.3))ok++}if(ok>1)return true}return false};
+  const tuck=q=>q.k===2&&q.p>.3&&heads.some(z=>z.k!==2&&z.p>.6&&Math.abs(z.x-q.x)<9&&Math.abs(z.y-q.y)>8&&Math.abs(z.y-q.y)<16&&(z.y<q.y?z.up&&!z.dn:z.dn&&!z.up));
   // the white gap beside a bar line or a sharp can look like a hollow note
-  heads=heads.filter(q=>{if(q.k!==2)return true;for(let x=Math.round(q.x)-8;x<=q.x+8;x++)if(cov[x]>.93)return false;return !ob.some(z=>z.k>2&&z.k<6&&z.p>.35&&Math.abs(z.x-q.x)<13&&Math.abs(z.y-q.y)<13)});
-  heads=heads.filter(q=>q.k===2?(Math.abs(q.y-CY)<33?q.p>.45:Math.abs(q.y-CY)<62&&q.p>.6&&thin(q)):(q.up||q.dn)&&q.p>.38&&Math.abs(q.y-CY)<76&&!ob.some(z=>z.k>2&&z.k<6&&z.p>q.p&&Math.abs(z.x-q.x)<8&&Math.abs(z.y-q.y)<12));
+  heads=heads.filter(q=>{if(q.k!==2)return true;for(let x=Math.round(q.x)-8;x<=q.x+8;x++)if(cov[x]>.93&&!((q.p>.6||tuck(q))&&heads.some(z=>z.k!==2&&z.p>.6&&Math.abs(z.x-q.x)<13&&Math.abs(z.y-q.y)>8&&[z.up,z.dn].some(s=>s&&Math.abs(s.x-x)<4))))return false;return !ob.some(z=>z.k>2&&z.k<6&&z.p>.35&&Math.abs(z.x-q.x)<13&&Math.abs(z.y-q.y)<13)});
+  heads=heads.filter(q=>q.k===2?(Math.abs(q.y-CY)<33?q.p>.45||tuck(q):Math.abs(q.y-CY)<62&&q.p>.6&&thin(q)):(q.up||q.dn)&&q.p>.38&&Math.abs(q.y-CY)<76&&!ob.some(z=>z.k>2&&z.k<6&&z.p>q.p&&Math.abs(z.x-q.x)<8&&Math.abs(z.y-q.y)<12));
   // a faint head squeezed between two clear ones is only the space between them
   heads=heads.filter(q=>q.p>.55||![-1,1].every(d=>heads.some(z=>z.p>.7&&Math.abs(z.x-q.x)<8&&d*(z.y-q.y)>3&&d*(z.y-q.y)<12.5)));
   // bar lines
@@ -326,7 +328,9 @@ function read(g,w,h,T,prog=()=>{},big=false){
   st.forEach((s,i)=>{const z=strip(D,w,h,s);s.map=z.map;s.n=z.n;s.ob=peaks(infer(T,z.Z,z.n));s.Z=z.Z;s.wd=[...(T.words?words(T,s):[]),...(T.marks?words(T,s,T.marks,4):[])];
     // settle small vertical drift using the notes themselves
     const hs=s.ob.filter(q=>q.k<3&&q.p>.5&&Math.abs(q.y-CY)<34);for(const q of s.ob){const nb=hs.filter(z=>Math.abs(z.x-q.x)<150);const r=nb.length>4?med(nb.map(z=>{const t=(CY-z.y)/6;return t-Math.round(t)})):0;q.st=Math.round((CY-q.y)/6-clamp(r,-.3,.3))}
-    Object.assign(s,measure(z.Z,z.n,s.ob,s.wd));const c=s.ob.filter(q=>(q.k===6||q.k===7)&&q.x<110).sort((a,b)=>b.p-a.p)[0];s.clef=c?CL[c.k]:null;s.cx=c?c.x:40;prog(.1+.85*(i+1)/st.length)});
+    Object.assign(s,measure(z.Z,z.n,s.ob,s.wd));const c=s.ob.filter(q=>(q.k===6||q.k===7)&&q.x<110&&Math.abs(q.y-CY)<48).sort((a,b)=>b.p-a.p)[0];s.clef=c?CL[c.k]:null;s.cx=c?c.x:40;prog(.1+.85*(i+1)/st.length)});
+  st.forEach((s,i)=>{for(const t of[st[i-1],st[i+1]]){if(!t)continue;const P=t.heads.map(z=>[t.map(z.x,z.y),Math.abs(z.y-CY)]);s.heads=s.heads.filter(q=>{const d=Math.abs(q.y-CY);if(d<34)return true;const p=s.map(q.x,q.y);return!P.some(z=>z[1]<d-3&&Math.abs(z[0][0]-p[0])<sp*.6&&Math.abs(z[0][1]-p[1])<sp*.45)})}});
+  unisons(st);
   const real=st.filter(s=>s.heads.length>1);if(!real.length)return{error:'none'};
   // a printed time signature marks the start of a hymn, so a page can hold more than one
   const sys=pair(real),secs=[];sys.forEach((y,i)=>{const f=y.filter(startsHymn).length;if(!i||(f&&f>=y.length))secs.push({st:[],starts:f>=y.length});secs[secs.length-1].st.push(...y)});
@@ -357,6 +361,16 @@ function startsHymn(s){if(!s.heads.length)return false;const f=Math.min(...s.hea
   for(let x=Math.round(a);x+12<=b;x++){let r=0,t=0,up=0,lo=0;for(let y=CY-22;y<=CY+22;y++){if(ln.some(l=>Math.abs(l-y)<3))continue;t++;let c=0;for(let i=x;i<x+14&&i<b;i++)if(Z[y*n+i]>.45)c++;if(c>=2){r++;if(y<CY)up++;else lo++}}
     if(r/t>.8&&up>9&&lo>9){let bar=0;for(let i=x;i<x+14;i++){let c=0;for(let y=CY-23;y<=CY+23;y++)if(Z[y*n+i]>.45)c++;bar=Math.max(bar,c)}if(bar<43)return true}}return false}
 
+// two whole notes on one pitch are printed side by side, overlapping. Matched against this page's own whole notes
+function unisons(st){const R=15,Q=9,W=2*R+1,h2=2*Q+1,T=new Float32Array(W*h2);let n=0;
+  const g=(s,x,y)=>{const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,f=(i,j)=>i<0||j<0||i>=s.n||j>=H?0:s.Z[j*s.n+i];return(f(a,b)*(1-u)+f(a+1,b)*u)*(1-v)+(f(a,b+1)*(1-u)+f(a+1,b+1)*u)*v};
+  for(const s of st)for(const q of s.heads)if(q.k===2&&q.p>.6&&Math.abs(q.y-CY)<27&&q.st%2&&!s.heads.some(z=>z!==q&&Math.abs(z.x-q.x)<18&&Math.abs(z.y-q.y)<14)){for(let j=-Q;j<=Q;j++)for(let i=-R;i<=R;i++)T[(j+Q)*W+i+R]+=g(s,q.x+i,q.y+j);n++}
+  if(!n)return;for(let i=0;i<T.length;i++)T[i]/=n;const t=(i,j)=>{const a=Math.floor(i),u=i-a,f=k=>k<-R||k>R?0:T[(j+Q)*W+k+R];return f(a)*(1-u)+f(a+1)*u};
+  const pats=[];for(const d of[7,8,9,10,11,12]){const P=[];for(let j=-6;j<=6;j++)for(let i=-19;i<=19;i++)P.push([i,j,Math.max(t(i-d/2,j),t(i+d/2,j))]);const m=P.reduce((a,p)=>a+p[2],0)/P.length;for(const p of P)p[2]-=m;pats.push([P,Math.sqrt(P.reduce((a,p)=>a+p[2]*p[2],0))])}
+  for(const s of st){const c=[];for(let k=-3;k<=3;k+=2)for(let x=Math.round(s.cx+20);x<s.n-16;x++){const y0=CY-6*k;if(s.heads.some(q=>Math.abs(q.x-x)<16&&Math.abs(q.y-y0)<14))continue;
+      let b=0;for(const dy of[-1,0,1]){const y=y0+dy;if(g(s,x-12,y)>.9&&g(s,x+12,y)>.9&&g(s,x,y)>.9)continue;for(const[P,nn]of pats){let m=0,v=0,r=0;for(const p of P)m+=g(s,x+p[0],y+p[1]);m/=P.length;for(const p of P){const z=g(s,x+p[0],y+p[1])-m;v+=z*z;r+=z*p[2]}b=Math.max(b,r/nn/Math.sqrt(v+1e-6))}}
+      if(b>.8)c.push({x,y:y0,st:k,b})}
+    c.sort((a,b)=>b.b-a.b);for(const q of c)if(!s.heads.some(z=>Math.abs(z.x-q.x)<16&&Math.abs(z.y-q.y)<14)){const z={k:2,p:.8,x:q.x,y:q.y,st:q.st,up:null,dn:null,uni:q.b};s.ob.push(z);s.heads.push(z)}}}
 // a tie: a thin curve from one note to the next of the same pitch, bending away from both
 function arc(s,p,q){const Z=s.Z,n=s.n,G=q.x-p.x,y0=(p.y+q.y)/2;if(G<14)return 0;
   // take the staff lines away: along each row, whatever is there most of the way across is line
@@ -385,8 +399,8 @@ function assemble(st,opt={}){
   for(let k=-7;k<=7;k++){let v=0;for(const s of st){const e=KP[s.C][k>0?'s':'f'].slice(0,Math.abs(k)),used=new Set();for(const p of e){const q=s.kacc.find(q=>!used.has(q)&&q.k===(k>0?3:4)&&Math.abs(q.st-p)<=(k>0?0:0));if(q){used.add(q);v+=1}else v-=1}v-=s.kacc.length-used.size}if(v>ks){ks=v;key=k}}
   if(opt.key!=null)key=opt.key;const KA=keyAlter(key);
   // time signature
-  let time=null;const vote={};for(const s of st.slice(0,2)){const f=Math.min(...s.heads.map(q=>q.x));const d=s.ob.filter(q=>q.k>=17&&q.x<f&&q.x>s.cx+8&&q.p>.4);let t=null;const c=d.find(q=>q.k>=23);
-    const up=d.filter(q=>q.k<23&&q.y<CY).sort((a,b)=>b.p-a.p)[0],lo=d.filter(q=>q.k<23&&q.y>CY).sort((a,b)=>b.p-a.p)[0];if(up&&lo)t=CL[up.k]+'/'+CL[lo.k];else if(c)t=c.k===23?'4/4':'2/2';if(t)vote[t]=(vote[t]||0)+1}
+  let time=null,den=0;const vote={};for(const s of st.slice(0,2)){const f=Math.min(...s.heads.map(q=>q.x));const d=s.ob.filter(q=>q.k>=17&&q.x<f&&q.x>s.cx+8&&q.p>.4);let t=null;const c=d.find(q=>q.k>=23);
+    const up=d.filter(q=>q.k<23&&q.y<CY).sort((a,b)=>b.p-a.p)[0],lo=d.filter(q=>q.k<23&&q.y>CY).sort((a,b)=>b.p-a.p)[0];if(up&&lo)t=CL[up.k]+'/'+CL[lo.k];else if(c)t=c.k===23?'4/4':'2/2';if(t)vote[t]=(vote[t]||0)+1;if(!t&&lo&&!up&&lo.p>.5&&Math.abs(lo.y-CY-12)<6)den=+CL[lo.k]}
   time=Object.keys(vote).sort((a,b)=>vote[b]-vote[a])[0]||null;
   const notes=[],measures=[];let T0=0;
   const dbl=(s,x)=>{const b=s&&s.bars.find(q=>Math.abs(q.x-x)<5);return b?b.two:null};
@@ -444,7 +458,14 @@ function assemble(st,opt={}){
           const V={...g.v};for(const[v,e,d]of g.solo||[])if(end[v]<=t+1e-6&&!V[v])V[v]=[{e,d}];
           for(const v in V){const d=D(v,V[v][0].d);end[v]=t+d;for(const z of V[v])evs.push({v:+v,t,d:z===V[v][0]?d:z.d,e:z.e,k:gi*8+(+v)})}});
         const ln=Math.max(...end);for(const e of end)if(e&&Math.abs(e-ln)>1e-6)bad++;return{evs,end,ln,bad}};
-      let res=time1(-1,1);
+      const byPart=()=>{const E=[],own=[];for(let v=0;v<ns*2;v++){let t=0;own[v]=[];gr.forEach((g,gi)=>{const a=g.v[v];if(a){for(const z of a)own[v].push({v,t,d:z===a[0]?a[0].d:z.d,e:z.e,k:gi*8+v});t+=a[0].d}});own[v].t=t}
+        const full=v=>Math.abs(own[v].t-opt.bar)<1e-6;
+        for(let v=0;v<ns*2;v++){if(full(v)){E.push(...own[v]);continue}const w=v^1;if(!full(w))return null;let t=0;
+          for(let gi=0;gi<gr.length;gi++){const g=gr[gi],a=g.v[v],s=(g.solo||[]).find(z=>z[0]===v);if(a){for(const z of a)E.push({v,t,d:z.d,e:z.e,k:gi*8+v});t+=a[0].d}else if(s){const o=own[w].find(z=>z.e===s[1]);if(!o||Math.abs(o.t-t)>1e-6)continue;E.push({v,t,d:s[2],e:s[1],k:gi*8+v});t+=s[2]}}
+          if(Math.abs(t-opt.bar)>1e-6)return null}
+        for(const a of E)for(const b of E)if(a.t<b.t-1e-6?a.e.x>b.e.x+12:Math.abs(a.t-b.t)<1e-6&&Math.abs(a.e.x-b.e.x)>42)return null;
+        return{evs:E,ln:opt.bar,bad:0}};
+      let res=time1(-1,1);if(opt.bar&&res.bad){const p=byPart();if(p)res=p}
       if(opt.bar&&(res.bad||Math.abs(res.ln-opt.bar)>1e-6)){ // one misread length? find the change that makes the bar add up
         let best=null;const good=r=>!r.bad&&(Math.abs(r.ln-opt.bar)<1e-6);
         const okNow=!res.bad&&res.ln<opt.bar&&(measures.length===0||(si===sys.length-1&&m+2>=cuts.length)||res.ln===opt.bar);
@@ -476,6 +497,7 @@ function assemble(st,opt={}){
   // which measures don't add up?
   const TL={};if(!time){measures.forEach(m=>TL[m.len]=(TL[m.len]||0)+1)}
   const bar=time?+time.split('/')[0]*4/+time.split('/')[1]:+(Object.keys(TL).sort((a,b)=>TL[b]-TL[a])[0]||4);
+  if(!time&&(den===2||den===4||den===8)){const n=bar*den/4;if(n>=2&&n<=12&&n===Math.round(n))time=n+'/'+den}
   measures.forEach((m,i)=>{const nx=measures[i+1],pv=measures[i-1];const eq=(a,b)=>Math.abs(a-b)<1e-6;m.ok=m.agree&&!m.steady&&(eq(m.len,bar)||(m.len<bar&&(i===0||i===measures.length-1||(nx&&eq(m.len+nx.len,bar))||(pv&&eq(m.len+pv.len,bar)))))});
   return{key,time,bar,notes,measures,total:T0,voices:Math.max(...sys.map(s=>s.length))*2,systems:sys.length}}
 // ---- library of checked hymns ----
@@ -553,7 +575,7 @@ const PC=k=>((k*7)%12+12)%12,low=i=>{const n=song.notes.filter(n=>n.m===i),t=Mat
 const back=()=>{if(S.ret!==undefined)return S.ret;const g=OMR.back(song.measures.slice(S.m0,S.m1));if(g)return g;const T=PC(S.key),e=S.m1-1;if(!song.measures[e]?.dbl||[T,(T+9)%12,-1].includes(low(e)))return null;for(let i=e-1;i>S.m0;i--)if(song.measures[i].dbl&&low(i)===T)return{a:0,b:i-S.m0};return null};
 function order(){const o=[],e=S.m1-1,dc=back(),go=(a,b,pass)=>{for(let i=a;i<=b;i++){const m=song.measures[i],last=i===b&&(pass||dc==null),cuts=set.pc?[...(m.cs||[]).map(t=>[t,0]),...(m.fm||[]).map(t=>[t,1])].filter(c=>c[0]>1e-6&&c[0]<=m.len+1e-6).sort((a,b)=>a[0]-b[0]):[];
   const ends=[...cuts.filter((c,k)=>c[0]<m.len-1e-6&&(!k||c[0]>cuts[k-1][0]+1e-6)),[m.len,cuts.some(c=>c[0]>=m.len-1e-6&&c[1])?1:0,cuts.some(c=>c[0]>=m.len-1e-6)]];let z=0;
-  ends.forEach((c,k)=>{const end=k===ends.length-1,l=o[o.length-1],p=l?l.p+l.len+l.gap:S.t0,g=!end||c[2]||(!last&&((set.pa&&m.dbl)||(set.pb&&(i===b||song.measures[i+1].sys!==m.sys))));o.push({i,pass,t:m.t+z,len:c[0]-z,p,hold:!!(c[1]&&g),gap:g&&!(last&&end&&!c[1])?set.pl*beatQ():0});z=c[0]})}};go(S.m0,e,0);if(dc)go(S.m0+dc.a,Math.min(e,S.m0+dc.b),1);return o}
+  ends.forEach((c,k)=>{const end=k===ends.length-1,l=o[o.length-1],p=l?l.p+l.len+l.gap:S.t0,g=!end||c[2]||(!last&&((set.pa&&m.dbl)||(set.pb&&(i===b||song.measures[i+1].sys!==m.sys))));o.push({i,pass,t:m.t+z,len:c[0]-z,p,hold:!!(c[1]&&g),gap:g&&!(last&&end&&!c[1])?set.pl*beatQ()*(c[1]||(end&&!last&&((set.pa&&m.dbl)||(set.pb&&(i===b||song.measures[i+1].sys!==m.sys))))?1:.5):0});z=c[0]})}};go(S.m0,e,0);if(dc)go(S.m0+dc.a,Math.min(e,S.m0+dc.b),1);return o}
 function start(q,pass=0,quiet=0,again=0){yieldBg();const q_=q;stop();if(!song||!song.notes.length)return;audio();if(q<S.t0-1e-6||q>=S.t1-1e-6)q=S.t0;const o=order(),at=p=>{let k=o[0];for(const s of o){if(p<s.p-1e-6)break;k=s}return k},g=p=>{const s=at(p);return p>=s.p+s.len-1e-6?s.t+s.len-1e-4:s.t+Math.max(0,p-s.p)};
   const ns=[];for(const s of o)for(const n of song.notes)if(n.m===s.i&&n.t<S.t1-1e-6&&n.t>s.t-1e-6&&n.t<s.t+s.len-1e-6){const c={...n,t:s.p+n.t-s.t};for(let k=o.indexOf(s),x=n.t+n.d;k<o.length&&o[k].i===s.i&&o[k].pass===s.pass;k++){const q=o[k],en=q.t+q.len;if(x>en-.02&&q.gap&&(q.hold||x>en+.02))c.d+=q.gap;if(x<=en+.02)break}ns.push(c)}ns.sort((a,b)=>a.t-b.t);const z=o[o.length-1],E=z.p+z.len+(z.hold?z.gap:0);const c=o.find(s=>s.pass===pass&&q>=s.t-1e-6&&q<s.t+s.len-1e-6)||o.find(s=>q>=s.t-1e-6&&q<s.t+s.len-1e-6)||o[0];q=c.p+Math.max(0,q-c.t);
   {const on=[];for(let i=0;i<ns.length;i++){const n=ns[i],l=on[n.v];if(n.tie&&l&&l.midi===n.midi&&!(l.t<q-1e-6&&n.t>=q-1e-6)&&n.t-l.t-l.d<set.pl*beatQ()+.05&&n.t>=l.t+l.d-.05){l.d=n.t+n.d-l.t;n.gone=1}else on[n.v]=n}for(let i=ns.length-1;i>=0;i--)if(ns[i].gone)ns.splice(i,1)}
@@ -669,7 +691,7 @@ let tw=0;$('turn').onclick=()=>{stop();if(!tw)remember();clearTimeout(tw);paint(
 /* ---------- saved hymns (this device only) ---------- */
 let cur=null;const DB=()=>new Promise((y,n)=>{const r=indexedDB.open('hymnreader',1);r.onupgradeneeded=()=>r.result.createObjectStore('h',{keyPath:'id'});r.onsuccess=()=>y(r.result);r.onerror=n});
 const tx=async(m,f)=>{const d=await DB();return new Promise((y,n)=>{const r=f(d.transaction('h',m).objectStore('h'));r.onsuccess=()=>y(r.result);r.onerror=n})};
-const READER=10;
+const READER=11;
 async function save(){if(sampleOn||!song)return;try{if(!cur)cur={v:READER,id:Date.now(),pic:$('cv').toDataURL('image/jpeg',.8)};cur.name=$('name').value.trim()||'Hymn';cur.song=song;cur.pic=cur.turned?$('cv').toDataURL('image/jpeg',.8):cur.pic;await tx('readwrite',s=>s.put(cur));list()}catch{}}
 async function list(){let a=[];try{a=await tx('readonly',s=>s.getAll())}catch{}a.sort((x,y)=>y.id-x.id);$('none').hidden=true;$('mine').hidden=!a.length;const l=$('list');l.replaceChildren(...a.map(h=>{const li=document.createElement('li'),b=document.createElement('button'),d=document.createElement('button');const im=new Image();im.src=h.pic;im.alt='';b.append(im);if(!/^Hymn, /.test(h.name))b.append(h.name);else b.setAttribute('aria-label',h.name);b.onclick=()=>open(h);d.textContent='Delete';if(old(h)){const u=document.createElement('span');u.className='up';u.dataset.id=h.id;u.textContent='Waiting to update';b.append(u)}let sure=0;d.onclick=async()=>{if(!sure){sure=1;d.textContent='Tap again to delete';return}await tx('readwrite',s=>s.delete(h.id));if(cur?.id===h.id)cur=null;list()};li.append(b,d);return li}))}
 async function open(h){stop();panel();pdf=null;$('pages').hidden=true;from=0;const im=new Image();im.src=h.pic;await im.decode();sampleOn=false;cur=h;paint(im);song=h.song;$('name').value=h.name;show();$('main').scrollTo({top:0})}
